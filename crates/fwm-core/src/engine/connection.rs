@@ -131,7 +131,7 @@ impl client::Handler for Handler {
         _originator_address: &str,
         _originator_port: u32,
         reply: ChannelOpenHandle,
-        _session: &mut client::Session,
+        session: &mut client::Session,
     ) -> Result<(), Self::Error> {
         let route = {
             let routes = self.routes.lock().unwrap();
@@ -171,7 +171,7 @@ impl client::Handler for Handler {
             return Ok(());
         };
         reply.accept().await;
-        let stream = channel.into_stream();
+        let stream = session.forwarded_tcpip_stream(channel);
         tokio::spawn(async move {
             let _permit = permit;
             forward::serve_remote(stream, route).await;

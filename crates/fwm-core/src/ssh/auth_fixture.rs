@@ -163,16 +163,21 @@ impl server::Handler for Handler {
     async fn auth_publickey_offered(
         &mut self,
         _: &str,
-        key: &PublicKey,
+        offer: server::PublicKeyOffer<'_>,
     ) -> Result<server::Auth, Self::Error> {
-        self.observations.lock().unwrap().offered.push(key.clone());
+        self.observations
+            .lock()
+            .unwrap()
+            .offered
+            .push(offer.public_key.clone());
         Ok(server::Auth::Accept)
     }
     async fn auth_publickey(
         &mut self,
         user: &str,
-        key: &PublicKey,
+        verified: server::VerifiedPublicKey<'_>,
     ) -> Result<server::Auth, Self::Error> {
+        let key = verified.public_key;
         self.observations
             .lock()
             .unwrap()

@@ -12,7 +12,7 @@ use std::{
 };
 
 use anyhow::Context;
-use russh::{Channel, ChannelStream, client};
+use russh::{Channel, client};
 use tokio::{
     io::copy_bidirectional,
     sync::{Semaphore, watch},
@@ -755,7 +755,7 @@ impl client::Handler for SourceHandler {
         originator_address: &str,
         originator_port: u32,
         reply: russh::client::ChannelOpenHandle,
-        _session: &mut client::Session,
+        session: &mut client::Session,
     ) -> Result<(), Self::Error> {
         let Some(route) = self.route(address, port) else {
             reply
@@ -776,7 +776,7 @@ impl client::Handler for SourceHandler {
             return Ok(());
         };
         reply.accept().await;
-        let stream = channel.into_stream();
+        let stream = session.forwarded_tcpip_stream(channel);
         // Originator data is SSH metadata only; it never authenticates the peer.
         let originator = originator_address
             .parse::<std::net::IpAddr>()
@@ -821,7 +821,7 @@ fn record_disconnect(
 /// Bridge one business connection: source `forwarded-tcpip` to target
 /// `direct-tcpip`, counted once, with the target's DNS resolved remotely.
 async fn bridge(
-    mut source: ChannelStream<client::Msg>,
+    mut source: impl tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin,
     route: RelayRoute,
     originator: SocketAddr,
     permit: tokio::sync::OwnedSemaphorePermit,

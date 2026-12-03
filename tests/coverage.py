@@ -91,6 +91,9 @@ def main():
     common = [objects[0], "-instr-profile=" + str(merged), "-ignore-filename-regex=" + ignore]
     for path in objects[1:]:
         common.extend(["-object", path])
+    # Measure workspace sources and the fwm receive-window implementation.
+    # Upstream library sources were previously excluded by the registry filter.
+    common.extend(["--sources", str(root / "crates"), str(root / "vendor/russh/src/client/forwarded_stream.rs")])
     with (output / "report.txt").open("w") as report:
         run([str(cov), "report", *common], stdout=report)
     with (output / "coverage.json").open("w") as report:

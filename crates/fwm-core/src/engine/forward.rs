@@ -6,7 +6,6 @@ use std::{
 };
 
 use anyhow::{Context, Result};
-use russh::{ChannelStream, client};
 use tokio::{
     io::copy_bidirectional,
     net::{TcpListener, TcpStream},
@@ -189,7 +188,10 @@ async fn serve_local(
     Ok(())
 }
 
-pub(super) async fn serve_remote(mut channel: ChannelStream<client::Msg>, route: RemoteRoute) {
+pub(super) async fn serve_remote(
+    mut channel: impl tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin,
+    route: RemoteRoute,
+) {
     let _active = route.rule.connection_opened();
     let result = async {
         let dynamic = route.target.is_none();

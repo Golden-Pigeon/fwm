@@ -1,9 +1,10 @@
 [workspace]
 members = ["crates/fwm-core", "crates/fwm-api", "crates/fwm"]
+exclude = ["vendor/russh"]
 resolver = "2"
 
 [workspace.package]
-version = "0.2.3"
+version = "0.2.4"
 edition = "2024"
 rust-version = "1.90"
 license = "MIT"
@@ -17,7 +18,7 @@ directories = "6"
 fs2 = "0.4"
 glob = "0.3"
 rand = "0.9"
-russh = { version = "=0.63.3", default-features = false, features = ["ring", "rsa"] }
+russh = { path = "vendor/russh", version = "=0.65.4", default-features = false, features = ["ring", "rsa"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

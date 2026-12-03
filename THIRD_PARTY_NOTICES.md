@@ -2,7 +2,7 @@
 
 The [bundled-component notices](crates/fwm/THIRD_PARTY_NOTICES.txt) include the
 copyright and license texts for musl, MinGW-w64 and its gdtoa code, the Zig
-compiler runtime, jsmn, and the BIP-0039 word list, along with fwm's MIT license.
+compiler runtime, jsmn, the BIP-0039 word list, and the modified russh library, along with fwm's MIT license.
 The Linux helper statically links musl; the Windows helper uses the MinGW-w64
 runtime. These notices apply to the checked-in helper binaries too.
 

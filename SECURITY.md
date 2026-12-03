@@ -20,6 +20,4 @@ SSH 目标及每一级跳板都先验证主机密钥，再进行用户认证。�
 
 ## 依赖告警跟踪
 
-当前锁定的 `rsa 0.10.0-rc.18` 命中 [RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071.html)。2026-09-21 复查时，上游尚无已修复版本。fwm 使用 RSA 的 SSH 签名和公钥验证路径，未发现可供网络对端调用的 PKCS#1 解密/去填充接口；因此不能仅凭依赖命中认定 fwm 存在可利用的 Marvin 解密攻击，也不能将该依赖笼统标注为已修复。
-
-签名路径的私钥运算未启用 blinding；本轮没有验证签名侧可利用的时序泄露。更新 russh/ssh-key/rsa 时应重新核查调用路径和上游进展：[剩余侧信道跟踪](https://github.com/RustCrypto/RSA/issues/626)、[解密与签名范围说明](https://github.com/RustCrypto/RSA/pull/702)。
+fwm v0.2.4 将 RSA 依赖从 `0.10.0-rc.18` 升级到 `0.10.0`。RustSec 将 `0.10.0` 及以上版本列入该时间侧信道告警的已修复范围。[RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071.html)

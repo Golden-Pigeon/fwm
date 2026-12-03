@@ -125,11 +125,21 @@ LogLevel VERBOSE
         allow_new_connections = asyncio.Event()
         allow_new_connections.set()
 
+        # A single test can pause one accepted target while other clients run.
+        next_echo_pause = None
+
         async def echo(reader, writer):
+            nonlocal next_echo_pause
+            pause, next_echo_pause = next_echo_pause, None
             try:
                 while data := await reader.read(65536):
                     writer.write(data)
                     await writer.drain()
+                    if pause is not None:
+                        started, resume = pause
+                        started.set()
+                        await resume.wait()
+                        pause = None
             except (OSError, asyncio.CancelledError):
                 pass
             finally:
@@ -243,8 +253,28 @@ LogLevel VERBOSE
             await cli("add", "socks", "--server", "test", "--dynamic", str(socks_port), "--wait", "--timeout", "15s")
             await echo_test(local_port)
             await echo_test(remote_port)
-            # Larger than SSH packets/windows; propagate local write EOF while
-            # continuing to receive all data on the opposite half of the stream.
+            # A second connection must make progress while the first echo
+            # target is paused, and the first must later deliver every byte.
+            started, resume = asyncio.Event(), asyncio.Event()
+            next_echo_pause = (started, resume)
+            reader, writer = await asyncio.open_connection("127.0.0.1", remote_port)
+            payload = os.urandom(8 * 1024 * 1024)
+            try:
+                writer.write(payload)
+                await asyncio.wait_for(started.wait(), 5)
+                await echo_test(remote_port)
+                resume.set()
+                _, echoed, _ = await asyncio.wait_for(asyncio.gather(
+                    writer.drain(), reader.readexactly(len(payload)), echo_test(remote_port),
+                ), 20)
+                assert echoed == payload
+            finally:
+                resume.set()
+                writer.close()
+                await writer.wait_closed()
+            await echo_test(remote_port)
+            print("PASS reverse forward: paused target, concurrent client and 8 MiB echo", flush=True)
+            # Propagate write EOF while continuing to receive on the other half.
             for port in [local_port, remote_port]:
                 payload = os.urandom(256 * 1024)
                 half_reader, half_writer = await asyncio.open_connection("127.0.0.1", port)

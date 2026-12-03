@@ -121,8 +121,9 @@ impl server::Handler for TestServer {
     async fn auth_publickey(
         &mut self,
         user: &str,
-        key: &PublicKey,
+        verified: server::VerifiedPublicKey<'_>,
     ) -> Result<server::Auth, Self::Error> {
+        let key = verified.public_key;
         self.auth_count.fetch_add(1, Ordering::Relaxed);
         let failure = self.auth_failure.lock().unwrap().take();
         match failure {
